@@ -1,114 +1,192 @@
-# Phase 8: USB Installer Tool
+# Phase 8: USB Installer Tool (TUI)
 
-> `thumbinstall` CLI to write ISO to USB drive, create partitions, pre-download models.
+> `thumbinstall` TUI wizard to write ISO to USB, create partitions, pre-download models.
 
 ## Goals
 
-- CLI tool to flash Think-Thumb ISO to USB
-- Partition USB with correct layout
-- Pre-download selected Gemma model to USB
-- Verify written USB (checksum)
+- Interactive TUI installer (Bubbletea) for creating bootable Think-Thumb USB
+- Step-by-step wizard: ISO → Device → Model → Config → Confirm → Install
+- Non-interactive mode for scripting/CI
+- Pre-download selected model to USB
+- Verify written USB integrity
 - Cross-platform (Linux host, future: macOS/Windows)
 
 ## Tasks
 
-### 8.1 Installer CLI (`cmd/thumbinstall/`)
+### 8.1 TUI Framework (`cmd/thumbinstall/tui/`)
 
-- [ ] `main.go` — CLI entry point with subcommands
-- [ ] `list.go` — List available USB devices (`lsblk -d -o NAME,SIZE,MODEL`)
-- [ ] `flash.go` — Write ISO to USB device
-- [ ] `partition.go` — Create partition layout
-- [ ] `model.go` — Download and copy Gemma model to USB
-- [ ] `verify.go` — Verify written USB (read back + checksum)
+- [ ] `installer.go` — Main Bubbletea model with screen state machine:
 
-### 8.2 Commands
+```go
+type Screen int
+const (
+    ScreenWelcome Screen = iota
+    ScreenISO
+    ScreenDevice
+    ScreenModel
+    ScreenConfig
+    ScreenConfirm
+    ScreenProgress
+    ScreenDone
+)
+
+type InstallerModel struct {
+    screen    Screen
+    iso       ISOChoice
+    device    DeviceChoice
+    model     ModelChoice
+    config    InstallConfig
+    progress  ProgressState
+    width     int
+    height    int
+    err       error
+}
+```
+
+- [ ] `screens/welcome.go` — Welcome screen + prerequisite checks
+- [ ] `screens/iso.go` — ISO source selection (download from GitHub releases / local path)
+- [ ] `screens/device.go` — USB device list with safety filtering
+- [ ] `screens/model.go` — Model selection from registry + custom input
+- [ ] `screens/config.go` — Persistence size, auto-login, SSH toggle
+- [ ] `screens/confirm.go` — Review summary + partition layout preview
+- [ ] `screens/progress.go` — Multi-step progress with cancel support
+- [ ] `screens/done.go` — Success screen with next-steps instructions
+
+### 8.2 Reusable Components (`cmd/thumbinstall/tui/components/`)
+
+- [ ] `table.go` — Selectable table (↑↓ navigate, Enter select)
+- [ ] `progress.go` — Progress bar with percentage, speed, ETA
+- [ ] `spinner.go` — Spinner for indeterminate operations
+- [ ] `input.go` — Text input with validation
+
+### 8.3 Actions — Backend (`cmd/thumbinstall/actions/`)
+
+- [ ] `flash.go` — ISO writer:
+
+```go
+func FlashISO(ctx context.Context, isoPath string, device string, progress chan<- Progress) error
+```
+
+- dd-based with progress parsing from stderr
+- Verify: checksum first/last 1MB after write
+
+- [ ] `partition.go` — Partition manager:
+
+```go
+func CreatePartitions(ctx context.Context, device string, persistSizeGB int) error
+```
+
+- parted/sfdisk for GPT + 4 partitions (EFI, Boot, Persist, Models)
+- format with mkfs.vfat + mkfs.ext4
+
+- [ ] `grub.go` — GRUB installer:
+
+```go
+func InstallGRUB(ctx context.Context, device string, efiMount string, bootMount string) error
+```
+
+- UEFI: `grub-install --target=x86_64-efi`
+- BIOS fallback: `grub-install --target=i386-pc`
+- Generate grub.cfg with Think-Thumb entries
+
+- [ ] `model.go` — Model downloader + copier:
+
+```go
+func DownloadModel(ctx context.Context, tag string, destDir string, progress chan<- Progress) error
+func CopyModelToUSB(ctx context.Context, modelDir string, device string) error
+```
+
+- Download from Ollama registry API
+- Or use local cache if already pulled
+- Copy to USB models partition
+
+- [ ] `verify.go` — Post-install verification:
+
+```go
+func Verify(ctx context.Context, device string) (*VerifyResult, error)
+```
+
+- Check partition table, partition types, GRUB presence, model files
+
+### 8.4 Model Registry (`cmd/thumbinstall/registry/`)
+
+- [ ] `models.go` — Hardcoded popular models with metadata:
+
+```go
+type ModelEntry struct {
+    Name        string  // "gemma4:e2b"
+    DisplayName string  // "Gemma 4 E2B"
+    SizeMB      int     // 1400
+    Quant       string  // "Q4_K_M"
+    MinRAMGB    int     // 2
+    SpeedRating int     // 1-5 stars
+}
+```
+
+- [ ] `releases.go` — GitHub Releases API client for ISO download:
+
+```go
+func FetchLatestRelease(ctx context.Context) (*Release, error)
+func DownloadISO(ctx context.Context, release *Release, destDir string, progress chan<- Progress) (string, error)
+```
+
+### 8.5 Safety (`cmd/thumbinstall/actions/safety.go`)
+
+- [ ] Device validation before any destructive operation:
+  - Is block device (`stat.Mode() & os.ModeDevice`)
+  - Is removable (`/sys/block/<dev>/removable == "1"` or `TRAN=usb`)
+  - Not system disk (no partition mounted as `/` or `/boot`)
+  - Minimum 8 GB
+  - User explicit confirmation (TUI confirm screen)
+
+### 8.6 Non-Interactive Mode
+
+- [ ] `main.go` — `--noninteractive` flag support:
 
 ```bash
-# List USB devices
-thumbinstall list-devices
-
-# Flash ISO to USB (interactive device selection)
-thumbinstall flash --iso think-thumb-0.1.0.iso --device /dev/sdb
-
-# Full install (flash + partition + model)
-thumbinstall install     --iso think-thumb-0.1.0.iso     --device /dev/sdb     --model gemma4:e2b     --quant Q4_K_M
-
-# Pre-download model to local cache
-thumbinstall pull-model gemma4:e2b
-
-# Verify USB
-thumbinstall verify --device /dev/sdb
+thumbinstall install \
+  --iso think-thumb-0.1.0.iso \
+  --device /dev/sdb \
+  --model gemma4:e2b \
+  --persist-size 4G \
+  --noninteractive
 ```
 
-### 8.3 Partition Manager
+- When `--noninteractive`: skip TUI, validate all required flags, run actions directly
+- Missing flags → error with usage message
+- Progress still prints to stderr (one line per step)
 
-- [ ] `partition.go` — Create 4 partitions via `sfdisk` or `parted`:
-  1. EFI (FAT32, 50MB)
-  2. Boot (FAT32, 300MB, ISO contents)
-  3. Persistence (ext4, 4GB)
-  4. Models (ext4, remaining)
-- [ ] `format.go` — Format partitions (mkfs.vfat, mkfs.ext4)
-- [ ] `grub.go` — Install GRUB bootloader (grub-install --target=x86_64-efi)
+### 8.7 Key Bindings
 
-### 8.4 ISO Writer
-
-- [ ] `write.go` — Write ISO to boot partition:
-  - Use `dd` or direct syscalls for writing
-  - Progress bar via `mpb` or custom
-  - Sync + verify after write
-
-### 8.5 Model Manager
-
-- [ ] `pull.go` — Download model from Ollama library or HuggingFace
-- [ ] `copy.go` — Copy GGUF to USB models partition
-- [ ] `registry.go` — Available models list with sizes
-
-### 8.6 Safety
-
-- [ ] `safety.go` — Device validation:
-  - Never write to system disk
-  - Check device is removable (check `/sys/block/sdX/removable`)
-  - Confirm with user before destructive operations
-  - Show device info (size, model, partitions) before proceeding
-
-## Partition Layout Diagram
-
-```
-thumbinstall install --device /dev/sdb
-
-Creating partition layout on /dev/sdb (32 GB SanDisk Ultra):
-
-  Partition  Type     Size    Mount
-  ─────────  ─────    ────    ─────
-  sdb1       EFI      50 MB   /boot/efi
-  sdb2       Boot     300 MB  /boot
-  sdb3       Persist  4 GB    / (overlayfs upper)
-  sdb4       Models   27 GB   /opt/models
-
-⚠️  This will ERASE all data on /dev/sdb. Continue? [y/N]: y
-
-Writing ISO...        [████████████████████] 100%
-Creating partitions... [████████████████████] 100%
-Installing GRUB...     [████████████████████] 100%
-Copying model...       [████████████████████] 100% (4.3 GB)
-Verifying...           [████████████████████] 100%
-
-✓ Think-Thumb installed successfully on /dev/sdb
-```
-
-## Acceptance Criteria
-
-- `thumbinstall list-devices` shows USB drives only
-- Flash + partition + model copy works end-to-end
-- Written USB boots on real hardware
-- Safety checks prevent writing to system disk
-- Progress bars for all long operations
-- Verify command confirms integrity
+- [ ] Vim-style navigation (j/k + arrows)
+- [ ] Enter to select/confirm
+- [ ] Esc to go back
+- [ ] q to quit with confirmation
+- [ ] / to filter in device/model lists
 
 ## Dependencies
 
-- Phase 7 (ISO must exist to flash)
+- `github.com/charmbracelet/bubbletea` — TUI framework
+- `github.com/charmbracelet/lipgloss` — Styling
+- `github.com/charmbracelet/bubbles` — Progress bar, text input, spinner
+
+## Acceptance Criteria
+
+- TUI launches and shows all 6 screens in correct order
+- USB devices listed with safety filtering (no system disks)
+- Model registry shows popular models with size/recommendation
+- ISO download works from GitHub releases
+- Flash + partition + GRUB + model copy works end-to-end
+- Progress bars show real-time speed + ETA
+- Cancel works at any point (graceful abort)
+- Written USB boots on real hardware (UEFI + BIOS)
+- `--noninteractive` mode works for scripting
+- Safety checks prevent writing to system disk
+
+## Dependencies on Other Phases
+
+- Phase 7 (ISO must exist to flash, or download from releases)
 
 ## Estimated Effort
 
-~4-5 days
+~5-6 days (up from 4-5 due to TUI complexity)

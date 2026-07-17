@@ -28,6 +28,9 @@ profile_thinkthumb() {
         networkmanager-wifi
         mesa-dri-gallium
         vulkan-loader
+        vulkan-tools
+        clinfo
+        pciutils
         chafa
         bat
         fzf

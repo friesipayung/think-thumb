@@ -56,6 +56,9 @@ networkmanager-wifi
 networkmanager-cli
 mesa-dri-gallium
 vulkan-loader
+vulkan-tools
+clinfo
+pciutils
 chafa
 bat
 fzf

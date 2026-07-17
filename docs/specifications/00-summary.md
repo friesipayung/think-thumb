@@ -48,9 +48,9 @@
 | 8 | File Preview & Rendering | [08-file-preview.md](08-file-preview.md) | Phase 5 | 3-4d |
 | 9 | WiFi Manager | [09-wifi-manager.md](09-wifi-manager.md) | Phase 6 | 2-3d |
 | 10 | Alpine ISO Builder | [10-alpine-iso.md](10-alpine-iso.md) | Phase 7 | 5-7d |
-| 11 | USB Installer | [11-usb-installer.md](11-usb-installer.md) | Phase 8 | 4-5d |
+| 11 | USB Installer (TUI) | [11-usb-installer.md](11-usb-installer.md) | Phase 8 | 5-6d |
 
-## Total Estimated Effort: ~50-65 days (solo developer)
+## Total Estimated Effort: ~51-66 days (solo developer)
 
 ## Tech Stack
 
