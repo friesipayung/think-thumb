@@ -1,0 +1,30 @@
+# Think-Thumb Default Configuration
+# /etc/think-thumb/config.toml
+
+[ollama]
+host = "127.0.0.1:11434"
+models_dir = "/opt/models"
+keep_alive = "5m"
+
+[model]
+name = "gemma4"
+tag = "e2b"
+quant = "Q4_K_M"
+
+[tui]
+theme = "default"
+show_images = true
+image_backend = "sixel"
+
+[network]
+wifi_interface = "wlan0"
+
+[storage]
+models_dir = "/opt/models"
+database_dir = "/var/lib/think-thumb"
+temp_dir = "/tmp/think-thumb"
+
+[agent]
+max_tokens = 2048
+temperature = 0.7
+system_prompt = "You are Think-Thumb, a helpful AI assistant running on a local workstation. Be concise and helpful."

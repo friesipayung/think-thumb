@@ -1,86 +1,27 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-*.egg-info/
-*.egg
+# Think-Thumb build artifacts
+bin/
 dist/
-build/
-eggs/
-*.whl
-.eggs/
-*.pyo
-*.pyd
-.Python
-develop-eggs/
-lib/
-lib64/
-sdist/
-var/
-wheels/
-pip-log.txt
-pip-delete-this-directory.txt
 
-# Virtual environments
-.venv/
-venv/
-ENV/
-env/
-.conda/
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+vendor/
 
-# JetBrains IDEs
+# IDE
 .idea/
-*.iml
-*.iws
-*.ipr
-out/
-.idea_modules/
-
-# Linux
-*~
-.directory
-.Trash-*
-.nfs*
-
-# Bash
-.bash_history
-.bash_logout
-
-# OS generated files
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-Thumbs.db
-ehthumbs.db
-Desktop.ini
-
-# Logs
-*.log
-
-# Environment
-.env
-.env.*
-
-# Testing
-.pytest_cache/
-.coverage
-htmlcov/
-.tox/
-.nox/
-.mypy_cache/
-.ruff_cache/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# Distribution
-*.tar.gz
-*.zip
-
-# Temp / swap
+.vscode/
 *.swp
 *.swo
-*.tmp
-*.bak
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Cache
+.cache/
