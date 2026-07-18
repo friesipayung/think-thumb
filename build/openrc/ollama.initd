@@ -1,0 +1,30 @@
+#!/sbin/openrc-run
+# Think-Thumb Ollama LLM Inference Server
+
+name="ollama"
+description="Ollama LLM Inference Server"
+command="/usr/bin/ollama"
+command_args="serve"
+command_background=true
+pidfile="/run/${RC_SVCNAME}.pid"
+output_log="/var/log/ollama.log"
+error_log="/var/log/ollama.err"
+
+export OLLAMA_HOST="127.0.0.1:11434"
+export OLLAMA_MODELS="/opt/models"
+export OLLAMA_KEEP_ALIVE="5m"
+
+depend() {
+    need net
+    after bootmisc logger
+}
+
+start_pre() {
+    # Create models directory if not exists
+    checkpath --directory --owner ollama:ollama --mode 0755 /opt/models
+}
+
+stop_post() {
+    # Clean up PID file
+    rm -f "$pidfile"
+}

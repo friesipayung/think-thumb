@@ -1,0 +1,49 @@
+# Maintainer: friesipayung <frie.sipayung@gmail.com>
+pkgname=think-thumb
+pkgver=0.1.0
+pkgrel=0
+pkgdesc="AI-powered TUI workstation with local LLM"
+url="https://github.com/friesipayung/think-thumb"
+arch="x86_64 aarch64"
+license="MIT"
+depends="ollama networkmanager"
+makedepends="go"
+install=""
+subpackages=""
+source=""
+
+export GOPATH="$srcdir/go"
+export GOMODCACHE="$GOPATH/pkg/mod"
+
+build() {
+    cd "$startdir"
+    mkdir -p bin
+
+    go build -ldflags "-s -w" -o bin/thumbtui ./cmd/thumbtui
+    go build -ldflags "-s -w" -o bin/thumbcli ./cmd/thumbcli
+    go build -ldflags "-s -w" -o bin/thumbinstall ./cmd/thumbinstall
+}
+
+check() {
+    cd "$startdir"
+    go test ./internal/... ./pkg/...
+}
+
+package() {
+    # Binaries
+    install -Dm755 bin/thumbtui "$pkgdir/usr/bin/thumbtui"
+    install -Dm755 bin/thumbcli "$pkgdir/usr/bin/thumbcli"
+    install -Dm755 bin/thumbinstall "$pkgdir/usr/bin/thumbinstall"
+
+    # Default configuration
+    install -Dm644 configs/default.toml "$pkgdir/etc/think-thumb/config.toml"
+
+    # Config directory
+    install -dm755 "$pkgdir/etc/think-thumb"
+
+    # Model storage directory
+    install -dm755 "$pkgdir/opt/models"
+
+    # Database directory
+    install -dm755 "$pkgdir/var/lib/think-thumb"
+}

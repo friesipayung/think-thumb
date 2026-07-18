@@ -1,0 +1,29 @@
+#!/sbin/openrc-run
+# Think-Thumb TUI Workstation
+
+name="think-thumb"
+description="Think-Thumb AI Workstation"
+command="/usr/bin/thumbtui"
+command_args=""
+command_user="thumb"
+pidfile="/run/${RC_SVCNAME}.pid"
+respawn_delay=3
+
+depend() {
+    need ollama net
+    after bootmisc logger
+}
+
+start_pre() {
+    # Run hardware detection if not already done
+    if [ ! -f /etc/think-thumb/model.conf ]; then
+        einfo "Running hardware detection..."
+        /usr/bin/thumbcli hw-detect --json > /tmp/hw-specs.json 2>/dev/null
+        /usr/bin/thumbcli config-gen --input /tmp/hw-specs.json --output /etc/think-thumb/model.conf 2>/dev/null
+        einfo "Hardware detection complete."
+    fi
+
+    # Ensure config directory exists
+    checkpath --directory --owner thumb:thumb --mode 0755 /etc/think-thumb
+    checkpath --directory --owner thumb:thumb --mode 0755 /var/lib/think-thumb
+}
