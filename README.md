@@ -2,83 +2,107 @@
 
 > Bootable AI-powered terminal workstation on Alpine Linux.
 
+[![Version](https://img.shields.io/badge/version-v0.1.0-blue)](https://github.com/friesipayung/think-thumb/releases/tag/v0.1.0)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Go](https://img.shields.io/badge/go-1.24+-00ADD8?logo=go)](https://golang.org)
+
 Think-Thumb turns any USB drive into a portable AI workstation. Boot from USB, get a full TUI environment with local LLM inference via Ollama — no cloud, no accounts, no tracking.
+
+![Think-Thumb TUI](docs/screenshot.png)
 
 ## Features
 
-- **TUI Shell** — Full terminal interface built with Bubbletea (Go)
-- **Local LLM** — Ollama inference server with Gemma 4 E2B model
-- **AI Agent** — Conversational AI with tool execution (file ops, shell, search)
-- **File Manager** — Browse, preview, and manage files in the TUI
+- **TUI Shell** — Terminal interface built with Bubbletea
+- **Local LLM** — Ollama inference with Gemma 4 E2B model
+- **AI Agent** — Chat with tool execution (bash, read, write, edit, glob, grep)
+- **File Manager** — Browse, preview, and manage files
 - **WiFi Manager** — Connect to WiFi networks via nmcli
-- **Auto-Configuration** — Hardware detection auto-configures optimal LLM settings
-- **Persistence** — USB persistence partition saves your data across reboots
+- **Hardware Detection** — Auto-configure based on CPU/RAM/GPU
+- **Persistence** — USB persistence partition survives reboots
 - **Portable** — Boot on any x86_64 machine from USB
 
 ## Quick Start
+
+### Download
+
+Get the latest release from [GitHub Releases](https://github.com/friesipayung/think-thumb/releases):
+
+- `think-thumb-x86_64.iso` — Bootable ISO image
+- `thumbinstall` — USB installer tool
+
+### Create USB Drive
+
+```bash
+# Option 1: Direct flash
+sudo dd if=think-thumb-x86_64.iso of=/dev/sdX bs=4M status=progress
+
+# Option 2: Interactive installer (recommended)
+chmod +x thumbinstall
+sudo ./thumbinstall
+```
+
+### Boot
+
+1. Insert USB drive into target machine
+2. Enable USB boot in BIOS/UEFI settings
+3. Boot from USB
+4. Think-Thumb TUI starts automatically
+
+## Documentation
+
+| Document | Description |
+|---|---|
+| [INSTALL.md](INSTALL.md) | How to create USB drive |
+| [USAGE.md](USAGE.md) | TUI user guide, keybindings, slash commands |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup, architecture, testing |
+| [CHANGELOG.md](CHANGELOG.md) | Version history, features, known limitations |
+| [DESIGN.md](DESIGN.md) | Architecture decisions, data flow |
+| [AGENTS.md](AGENTS.md) | Agent guidance for this codebase |
+
+### Specifications
+
+| Spec | Component |
+|---|---|
+| [01-hw-detection.md](docs/specifications/01-hw-detection.md) | Hardware detection (3-tier) |
+| [02-config-generator.md](docs/specifications/02-config-generator.md) | Auto-config from HW specs |
+| [03-ollama-client.md](docs/specifications/03-ollama-client.md) | Ollama REST API client |
+| [04-tui-shell.md](docs/specifications/04-tui-shell.md) | TUI shell (Bubbletea) |
+| [05-ai-agent.md](docs/specifications/05-ai-agent.md) | AI agent with tool execution |
+| [06-tool-system.md](docs/specifications/06-tool-system.md) | Tool registry + built-in tools |
+| [07-file-manager.md](docs/specifications/07-file-manager.md) | File manager view |
+| [08-file-preview.md](docs/specifications/08-file-preview.md) | File preview + rendering |
+| [09-wifi-manager.md](docs/specifications/09-wifi-manager.md) | WiFi management |
+| [10-alpine-iso.md](docs/specifications/10-alpine-iso.md) | Alpine ISO builder |
+| [11-usb-installer.md](docs/specifications/11-usb-installer.md) | USB installer TUI |
+
+## Build from Source
 
 ### Prerequisites
 
 - Go 1.24+
 - Linux (development), Alpine Linux (target)
+- Docker (for ISO builds)
 
 ### Build
 
 ```bash
+git clone https://github.com/friesipayung/think-thumb.git
+cd think-thumb
 make build
 ```
 
-Produces:
-- `bin/thumbtui` — Main TUI application
-- `bin/thumbcli` — CLI utilities
-- `bin/thumbinstall` — USB installer
-
-### Run
+### Test
 
 ```bash
-# Launch TUI (requires Ollama running)
-./bin/thumbtui
-
-# Detect hardware
-./bin/thumbcli hw-detect
-
-# Launch USB installer
-./bin/thumbinstall
+make test
 ```
 
-## Project Structure
+### Build ISO
 
+```bash
+docker build -t think-thumb-builder -f Dockerfile.builder .
+docker run --rm --privileged -v $(pwd):/build think-thumb-builder scripts/mkiso.sh
 ```
-cmd/                    Entry points
-├── thumbtui/           Main TUI
-├── thumbcli/           CLI tools
-└── thumbinstall/       USB installer
-
-internal/               Private packages
-├── tui/                Bubbletea TUI
-├── agent/              AI agent + tools
-├── ollama/             Ollama API client
-├── hw/                 Hardware detection
-├── config/             Configuration
-├── wifi/               WiFi management
-├── preview/            File preview
-└── fs/                 File manager
-
-pkg/                    Public packages
-├── protocol/           Shared types
-└── sixel/              Image rendering
-
-configs/                Default configs + themes
-build/                  Alpine ISO + OpenRC
-scripts/                Build scripts
-docs/                   Specifications + phases
-```
-
-## Documentation
-
-- [Specifications](docs/specifications/) — Component-level specs
-- [Phase Plans](docs/phases/) — Implementation roadmap
-- [Summary](docs/specifications/00-summary.md) — All specs overview
 
 ## Tech Stack
 
@@ -91,7 +115,29 @@ docs/                   Specifications + phases
 | Init | OpenRC |
 | Config | TOML |
 | Database | SQLite |
+| Build | Makefile + GoReleaser |
+
+## Hardware Requirements
+
+**Minimum:**
+- x86_64 CPU (Intel/AMD)
+- 2 GB RAM
+- 8 GB USB drive
+- UEFI boot support
+
+**Recommended:**
+- 4+ core CPU
+- 4 GB RAM
+- USB 3.0 drive (16+ GB)
+- NVIDIA/AMD GPU (accelerates inference)
 
 ## License
 
-MIT
+MIT — See [LICENSE](LICENSE) for details.
+
+## Acknowledgments
+
+- [Ollama](https://ollama.ai) — LLM runtime
+- [Bubbletea](https://github.com/charmbracelet/bubbletea) — TUI framework
+- [Alpine Linux](https://alpinelinux.org) — Minimal Linux distro
+- [Gemma](https://ai.google.dev/gemma) — Google's open model
