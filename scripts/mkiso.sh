@@ -5,22 +5,22 @@
 # Prerequisites:
 #   - Alpine Linux (or Docker with alpine image)
 #   - Packages: abuild alpine-conf syslinux xorriso squashfs-tools grub mtools go
-#   - Aports: git clone --depth=1 https://gitlab.alpinelinux.org/alpine/aports.git
+#   - Aports: git clone --depth=1 https://github.com/alpinelinux/aports.git
 #   - Signing key: abuild-keygen -a
 #
 # Usage:
 #   ./scripts/mkiso.sh [--arch x86_64] [--outdir dist/]
 #
 # Environment:
-#   ALPINE_APORTS  — path to alpine aports checkout (default: ~/aports)
+#   ALPINE_APORTS  — path to alpine aports checkout (default: /aports or ~/aports)
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 BUILD_DIR="$ROOT_DIR/build/alpine"
-OUTPUT_DIR="${2:-$ROOT_DIR/dist}"
-ARCH="${1:-x86_64}"
+OUTPUT_DIR="${OUTPUT_DIR:-$ROOT_DIR/dist}"
+ARCH="${ARCH:-x86_64}"
 
 # Colors
 RED='\033[0;31m'
@@ -35,7 +35,7 @@ err()  { echo -e "${RED}==> ERROR:${NC} $*" >&2; exit 1; }
 # --- Check prerequisites ---
 check_prereqs() {
     local missing=()
-    for cmd in go abuild mkimage.sh xorriso mtools grub; do
+    for cmd in go abuild xorriso mtools; do
         if ! command -v "$cmd" &>/dev/null; then
             missing+=("$cmd")
         fi
@@ -48,9 +48,13 @@ check_prereqs() {
 
     if [ -z "${ALPINE_APORTS:-}" ]; then
         ALPINE_APORTS="$HOME/aports"
+        # Also check common container paths
+        if [ ! -d "$ALPINE_APORTS" ] && [ -d "/aports" ]; then
+            ALPINE_APORTS="/aports"
+        fi
         if [ ! -d "$ALPINE_APORTS" ]; then
-            warn "ALPINE_APORTS not set and ~/aports not found."
-            warn "Run: git clone --depth=1 https://gitlab.alpinelinux.org/alpine/aports.git ~/aports"
+            warn "ALPINE_APORTS not set and no aports found."
+            warn "Run: git clone --depth=1 https://github.com/alpinelinux/aports.git ~/aports"
         fi
     fi
 }
@@ -60,7 +64,7 @@ build_binaries() {
     log "Building Go binaries..."
     mkdir -p "$ROOT_DIR/bin"
     make -C "$ROOT_DIR" build-alpine
-    log "Binaries built: $(ls -la "$ROOT_DIR"/bin/)"
+    log "Binaries built: $(ls "$ROOT_DIR"/bin/)"
 }
 
 # --- Step 2: Build APK package ---
@@ -76,11 +80,36 @@ build_apk() {
     mkdir -p "$ROOT_DIR/dist/repo"
 
     if command -v abuild &>/dev/null; then
-        abuild -F -d -P "$ROOT_DIR/dist/repo"
+        # Check for signing key
+        if ! ls "${HOME}/.abuild/"*.rsa &>/dev/null 2>&1; then
+            warn "No signing key found. Generating..."
+            abuild-keygen -a -n
+        fi
+
+        # Create source tarball for abuild
+        local src_dir="$BUILD_DIR/apk/think-thumb"
+        local tarball="$src_dir/think-thumb-0.1.0.tar.gz"
+        log "Creating source tarball..."
+        cd "$ROOT_DIR"
+        tar czf "$tarball" \
+            --transform 's,^,think-thumb-0.1.0/,' \
+            cmd/ internal/ pkg/ configs/ go.mod go.sum Makefile
+
+        # Generate checksums for abuild
+        cd "$src_dir"
+        abuild checksum 2>/dev/null || true
+
+        cd "$src_dir"
+
+        # Run as builder user if available, otherwise as current user
+        if id builder &>/dev/null && [ "$(id -u)" = "0" ]; then
+            su builder -c "PACKAGER_PRIVKEY=/home/builder/.abuild/*.rsa abuild -F -d -P $ROOT_DIR/dist/repo"
+        else
+            abuild -F -d -P "$ROOT_DIR/dist/repo"
+        fi
         log "APK package built."
     else
         warn "abuild not found, skipping APK build."
-        warn "On Alpine: apk add abuild"
     fi
 }
 
@@ -92,18 +121,13 @@ build_iso() {
 
     local mkimage="$ALPINE_APORTS/scripts/mkimage.sh"
     if [ ! -f "$mkimage" ]; then
-        err "mkimage.sh not found at $mkimage"
+        err "mkimage.sh not found at $mkimage (ALPINE_APORTS=$ALPINE_APORTS)"
     fi
 
     local extra_repo="https://dl-cdn.alpinelinux.org/alpine/edge/community"
-    local local_repo=""
-    if [ -d "$ROOT_DIR/dist/repo" ]; then
-        local_repo="$ROOT_DIR/dist/repo"
-    fi
-
     local repo_args=""
-    if [ -n "$local_repo" ]; then
-        repo_args="--repository $local_repo"
+    if [ -d "$ROOT_DIR/dist/repo" ]; then
+        repo_args="--repository $ROOT_DIR/dist/repo"
     fi
 
     "$mkimage" \

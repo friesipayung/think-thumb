@@ -7,9 +7,9 @@ LDFLAGS  = -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT)
 
 # Build all binaries
 build:
-	go build -ldflags "$(LDFLAGS)" -o bin/thumbtui ./cmd/thumbtui
-	go build -ldflags "$(LDFLAGS)" -o bin/thumbcli ./cmd/thumbcli
-	go build -ldflags "$(LDFLAGS)" -o bin/thumbinstall ./cmd/thumbinstall
+	go build -buildvcs=false -ldflags "$(LDFLAGS)" -o bin/thumbtui ./cmd/thumbtui
+	go build -buildvcs=false -ldflags "$(LDFLAGS)" -o bin/thumbcli ./cmd/thumbcli
+	go build -buildvcs=false -ldflags "$(LDFLAGS)" -o bin/thumbinstall ./cmd/thumbinstall
 
 # Install to GOPATH/bin
 install:
@@ -47,6 +47,6 @@ check: fmt lint test
 
 # Build for Alpine Linux (amd64)
 build-alpine:
-	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o bin/thumbtui ./cmd/thumbtui
-	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o bin/thumbcli ./cmd/thumbcli
-	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o bin/thumbinstall ./cmd/thumbinstall
+	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -ldflags "$(LDFLAGS)" -o bin/thumbtui ./cmd/thumbtui
+	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -ldflags "$(LDFLAGS)" -o bin/thumbcli ./cmd/thumbcli
+	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -ldflags "$(LDFLAGS)" -o bin/thumbinstall ./cmd/thumbinstall

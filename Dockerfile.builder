@@ -1,10 +1,10 @@
 # Think-Thumb Alpine ISO Build Environment
 # Usage: docker build -t think-thumb-builder .
-#        docker run --rm -v $(pwd):/build think-thumb-builder
+#        docker run --rm -v $(pwd):/build think-thumb-builder -c "make build"
 
 FROM alpine:3.21
 
-# Build dependencies
+# System build dependencies
 RUN apk add --no-cache \
     alpine-sdk \
     abuild \
@@ -17,22 +17,33 @@ RUN apk add --no-cache \
     grub-bios \
     mtools \
     dosfstools \
-    go \
     git \
     bash \
     curl \
-    make
+    make \
+    gcc
+
+# Install Go 1.26 (Alpine's Go is too old for our deps)
+RUN wget -q https://go.dev/dl/go1.26.0.linux-amd64.tar.gz -O /tmp/go.tar.gz && \
+    tar -C /usr/local -xzf /tmp/go.tar.gz && \
+    rm /tmp/go.tar.gz && \
+    ln -sf /usr/local/go/bin/go /usr/local/bin/go && \
+    ln -sf /usr/local/go/bin/gofmt /usr/local/bin/gofmt
+
+ENV PATH="/usr/local/go/bin:${PATH}"
 
 # Create build user
 RUN adduser -D builder && addgroup builder abuild
 
-# Clone aports for mkimage
-RUN git clone --depth=1 https://gitlab.alpinelinux.org/alpine/aports.git /aports
-
 # Generate signing key (non-interactive)
 RUN su builder -c "abuild-keygen -a -n"
 
+# Clone aports (GitHub mirror — GitLab sometimes returns 403)
+RUN git clone --depth=1 https://github.com/alpinelinux/aports.git /aports
+
+ENV ALPINE_APORTS="/aports"
+
 WORKDIR /build
 
-ENTRYPOINT ["bash", "scripts/mkiso.sh"]
-CMD ["--help"]
+ENTRYPOINT ["bash"]
+CMD ["scripts/mkiso.sh", "--help"]

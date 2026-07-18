@@ -10,26 +10,39 @@ depends="ollama networkmanager"
 makedepends="go"
 install=""
 subpackages=""
-source=""
+source="think-thumb-$pkgver.tar.gz"
+sha512sums="efeaaca6bf0a9e0f74bc46f2761b069bfcdeb149807662b735adbc87266e719ce2dac192eb13b3d9db6a4a5a3e47f501e1305080c9a394d1f23c5dbe5c00e570"
 
 export GOPATH="$srcdir/go"
 export GOMODCACHE="$GOPATH/pkg/mod"
 
+unpack() {
+    # Source is pre-copied by mkiso.sh, just unpack the tarball
+    mkdir -p "$srcdir"
+    tar xzf "$srcdir"/../think-thumb-*.tar.gz -C "$srcdir" 2>/dev/null || true
+    # If no tarball, copy from build directory
+    if [ ! -f "$srcdir/$pkgname-$pkgver/go.mod" ]; then
+        cp -r /build/* "$srcdir/$pkgname-$pkgver/" 2>/dev/null || true
+    fi
+}
+
 build() {
-    cd "$startdir"
+    cd "$srcdir/$pkgname-$pkgver"
     mkdir -p bin
 
-    go build -ldflags "-s -w" -o bin/thumbtui ./cmd/thumbtui
-    go build -ldflags "-s -w" -o bin/thumbcli ./cmd/thumbcli
-    go build -ldflags "-s -w" -o bin/thumbinstall ./cmd/thumbinstall
+    go build -buildvcs=false -ldflags "-s -w" -o bin/thumbtui ./cmd/thumbtui
+    go build -buildvcs=false -ldflags "-s -w" -o bin/thumbcli ./cmd/thumbcli
+    go build -buildvcs=false -ldflags "-s -w" -o bin/thumbinstall ./cmd/thumbinstall
 }
 
 check() {
-    cd "$startdir"
+    cd "$srcdir/$pkgname-$pkgver"
     go test ./internal/... ./pkg/...
 }
 
 package() {
+    cd "$srcdir/$pkgname-$pkgver"
+
     # Binaries
     install -Dm755 bin/thumbtui "$pkgdir/usr/bin/thumbtui"
     install -Dm755 bin/thumbcli "$pkgdir/usr/bin/thumbcli"
@@ -38,12 +51,8 @@ package() {
     # Default configuration
     install -Dm644 configs/default.toml "$pkgdir/etc/think-thumb/config.toml"
 
-    # Config directory
+    # Directories
     install -dm755 "$pkgdir/etc/think-thumb"
-
-    # Model storage directory
     install -dm755 "$pkgdir/opt/models"
-
-    # Database directory
     install -dm755 "$pkgdir/var/lib/think-thumb"
 }
