@@ -6,12 +6,9 @@ pkgdesc="AI-powered TUI workstation with local LLM"
 url="https://github.com/friesipayung/think-thumb"
 arch="x86_64 aarch64"
 license="MIT"
-depends="ollama networkmanager"
+depends="" # Runtime deps optional (ollama, networkmanager installed separately)
 makedepends="go"
 options="!check net"
-
-# Source: local build (mkiso.sh copies APKBUILD to project root)
-# $startdir = project root when invoked from mkiso.sh
 
 export GOPATH="$startdir/.go-cache"
 export GOMODCACHE="$GOPATH/pkg/mod"
