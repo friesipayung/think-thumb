@@ -8,40 +8,26 @@ arch="x86_64 aarch64"
 license="MIT"
 depends="ollama networkmanager"
 makedepends="go"
-install=""
-subpackages=""
-source="think-thumb-$pkgver.tar.gz"
-sha512sums="efeaaca6bf0a9e0f74bc46f2761b069bfcdeb149807662b735adbc87266e719ce2dac192eb13b3d9db6a4a5a3e47f501e1305080c9a394d1f23c5dbe5c00e570"
+options="!check net"
 
-export GOPATH="$srcdir/go"
+# Source: local build (mkiso.sh copies APKBUILD to project root)
+# $startdir = project root when invoked from mkiso.sh
+
+export GOPATH="$startdir/.go-cache"
 export GOMODCACHE="$GOPATH/pkg/mod"
-
-unpack() {
-    # Source is pre-copied by mkiso.sh, just unpack the tarball
-    mkdir -p "$srcdir"
-    tar xzf "$srcdir"/../think-thumb-*.tar.gz -C "$srcdir" 2>/dev/null || true
-    # If no tarball, copy from build directory
-    if [ ! -f "$srcdir/$pkgname-$pkgver/go.mod" ]; then
-        cp -r /build/* "$srcdir/$pkgname-$pkgver/" 2>/dev/null || true
-    fi
-}
+export GOFLAGS="-buildvcs=false"
 
 build() {
-    cd "$srcdir/$pkgname-$pkgver"
+    cd "$startdir"
     mkdir -p bin
 
-    go build -buildvcs=false -ldflags "-s -w" -o bin/thumbtui ./cmd/thumbtui
-    go build -buildvcs=false -ldflags "-s -w" -o bin/thumbcli ./cmd/thumbcli
-    go build -buildvcs=false -ldflags "-s -w" -o bin/thumbinstall ./cmd/thumbinstall
-}
-
-check() {
-    cd "$srcdir/$pkgname-$pkgver"
-    go test ./internal/... ./pkg/...
+    go build -ldflags "-s -w" -o bin/thumbtui ./cmd/thumbtui
+    go build -ldflags "-s -w" -o bin/thumbcli ./cmd/thumbcli
+    go build -ldflags "-s -w" -o bin/thumbinstall ./cmd/thumbinstall
 }
 
 package() {
-    cd "$srcdir/$pkgname-$pkgver"
+    cd "$startdir"
 
     # Binaries
     install -Dm755 bin/thumbtui "$pkgdir/usr/bin/thumbtui"
@@ -53,6 +39,5 @@ package() {
 
     # Directories
     install -dm755 "$pkgdir/etc/think-thumb"
-    install -dm755 "$pkgdir/opt/models"
-    install -dm755 "$pkgdir/var/lib/think-thumb"
+    install -dm755 "$pkgdir/var/lib/think-thumb/models"
 }

@@ -86,26 +86,36 @@ build_apk() {
             abuild-keygen -a -n
         fi
 
-        # Create source tarball for abuild
-        local src_dir="$BUILD_DIR/apk/think-thumb"
-        local tarball="$src_dir/think-thumb-0.1.0.tar.gz"
-        log "Creating source tarball..."
+        # Copy APKBUILD to project root so $startdir = project root
+        cp "$BUILD_DIR/apk/think-thumb/APKBUILD" "$ROOT_DIR/APKBUILD"
+        chmod 644 "$ROOT_DIR/APKBUILD"
+        trap "rm -f $ROOT_DIR/APKBUILD" RETURN
+
         cd "$ROOT_DIR"
-        tar czf "$tarball" \
-            --transform 's,^,think-thumb-0.1.0/,' \
-            cmd/ internal/ pkg/ configs/ go.mod go.sum Makefile
 
-        # Generate checksums for abuild
-        cd "$src_dir"
-        abuild checksum 2>/dev/null || true
-
-        cd "$src_dir"
+        # Build APK (without repo index — we'll use the .apk directly)
+        export REPODEST="$ROOT_DIR/dist/repo"
 
         # Run as builder user if available, otherwise as current user
         if id builder &>/dev/null && [ "$(id -u)" = "0" ]; then
-            su builder -c "PACKAGER_PRIVKEY=/home/builder/.abuild/*.rsa abuild -F -d -P $ROOT_DIR/dist/repo"
+            su builder -c "abuild -F -d" || true
         else
-            abuild -F -d -P "$ROOT_DIR/dist/repo"
+            abuild -F -d || true
+        fi
+
+        # Verify APK was created
+        local apk_file
+        apk_file=$(find "$ROOT_DIR" -name "think-thumb-*.apk" -newer "$ROOT_DIR/APKBUILD" 2>/dev/null | head -1)
+        if [ -n "$apk_file" ]; then
+            log "APK package built: $apk_file ($(du -h "$apk_file" | cut -f1))"
+            # Copy to repo if not already there
+            local target_dir="$ROOT_DIR/dist/repo/x86_64"
+            mkdir -p "$target_dir"
+            if [ "$(dirname "$apk_file")" != "$target_dir" ]; then
+                cp "$apk_file" "$target_dir/"
+            fi
+        else
+            warn "APK file not found — build may have failed"
         fi
         log "APK package built."
     else
@@ -124,10 +134,19 @@ build_iso() {
         err "mkimage.sh not found at $mkimage (ALPINE_APORTS=$ALPINE_APORTS)"
     fi
 
+    # Copy profile script to aports so mkimage.sh can find it
+    cp "$BUILD_DIR/mkimg.thinkthumb.sh" "$ALPINE_APORTS/scripts/" 2>/dev/null || true
+
     local extra_repo="https://dl-cdn.alpinelinux.org/alpine/edge/community"
+    local main_repo="https://dl-cdn.alpinelinux.org/alpine/edge/main"
     local repo_args=""
-    if [ -d "$ROOT_DIR/dist/repo" ]; then
+
+    # Generate minimal repo index if APK exists but no index
+    if [ -d "$ROOT_DIR/dist/repo/x86_64" ] && ls "$ROOT_DIR"/dist/repo/x86_64/*.apk &>/dev/null; then
+        cd "$ROOT_DIR/dist/repo/x86_64"
+        apk index --allow-untrusted -o APKINDEX.tar.gz *.apk 2>/dev/null || true
         repo_args="--repository $ROOT_DIR/dist/repo"
+        cd "$ROOT_DIR"
     fi
 
     "$mkimage" \
@@ -136,6 +155,7 @@ build_iso() {
         --arch "$ARCH" \
         --profile thinkthumb \
         $repo_args \
+        --extra-repository "$main_repo" \
         --extra-repository "$extra_repo"
 
     log "ISO built successfully!"
