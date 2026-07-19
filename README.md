@@ -4,11 +4,11 @@
 
 [![Version](https://img.shields.io/badge/version-v0.1.0-blue)](https://github.com/friesipayung/think-thumb/releases/tag/v0.1.0)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Go](https://img.shields.io/badge/go-1.24+-00ADD8?logo=go)](https://golang.org)
+[![Go](https://img.shields.io/badge/go-1.25+-00ADD8?logo=go)](https://golang.org)
+
+> **⚠️ Not actively maintained.** Feel free to [fork](https://github.com/friesipayung/think-thumb/fork) and build your own version. See [CONTRIBUTING.md](CONTRIBUTING.md) for ideas.
 
 Think-Thumb turns any USB drive into a portable AI workstation. Boot from USB, get a full TUI environment with local LLM inference via Ollama — no cloud, no accounts, no tracking.
-
-![Think-Thumb TUI](docs/screenshot.png)
 
 ## Features
 
@@ -79,7 +79,7 @@ sudo ./thumbinstall
 
 ### Prerequisites
 
-- Go 1.24+
+- Go 1.25+
 - Linux (development), Alpine Linux (target)
 - Docker (for ISO builds)
 

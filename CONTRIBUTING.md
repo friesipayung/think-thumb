@@ -1,10 +1,33 @@
-# CONTRIBUTING.md — Development Guide
+# Contributing to Think-Thumb
 
-## Setup
+> **⚠️ Maintenance Notice**
+> This repository is **not actively maintained**. The author may not respond to issues or merge PRs in a timely manner. If you find this project useful, the best way forward is to **fork it and make it your own**.
+
+## Forking & Building Your Own
+
+Think-Thumb is released under the [MIT License](LICENSE) — you are free to:
+
+- **Fork** this repo and modify it for your own use case
+- **Build on top of it** — add features, change the TUI, swap the LLM backend, target a different distro
+- **Create your own project** inspired by the same idea but with a different approach entirely
+- **Redistribute** under the same or a different license
+
+If you build something based on Think-Thumb, a mention back is appreciated but not required.
+
+### Ideas for Forks
+
+- Target a different Linux distro (Debian, Fedora, Arch)
+- Support ARM64 / Raspberry Pi
+- Use a different LLM backend (llama.cpp, vLLM, LocalAI)
+- Build a different TUI (textual, ncurses, GTK terminal)
+- Add multi-user / networking features
+- Focus on a specific use case (education, security, dev tools)
+
+## Development Setup
 
 ### Prerequisites
 
-- Go 1.24+
+- Go 1.25+
 - Linux (development), Alpine Linux (target)
 - Docker (for ISO builds)
 - golangci-lint (optional, for linting)
@@ -72,7 +95,6 @@ pkg/                    Public packages
 3. Implement in `internal/`
 4. Write tests (target 60%+ coverage)
 5. Update documentation
-6. Submit PR
 
 ### Testing
 
@@ -98,14 +120,9 @@ go test -race ./...
 - Error wrapping: `fmt.Errorf("context: %w", err)`
 - Package doc comments
 
-## Release Process
+## Submitting Changes
 
-1. Update CHANGELOG.md
-2. Tag release: `git tag v0.1.0`
-3. Push tag: `git push origin v0.1.0`
-4. GoReleaser creates GitHub Release
-5. Build ISO: `scripts/mkiso.sh`
-6. Upload ISO to release
+Pull requests are welcome but may not be reviewed quickly (see maintenance notice above). If you need changes merged urgently, maintaining your own fork is the recommended path.
 
 ## Known Issues
 

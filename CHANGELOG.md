@@ -128,7 +128,7 @@ Initial release. Bootable AI-powered terminal workstation on Alpine Linux.
 - Ollama and NetworkManager not bundled in ISO (external deps)
 
 ### Dependencies
-- Go 1.24+
+- Go 1.25+
 - Alpine Linux (target OS)
 - Ollama (LLM runtime)
 - Bubbletea + Lipgloss + Bubbles (TUI framework)
