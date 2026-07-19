@@ -105,3 +105,29 @@ make build-alpine   # Cross-compile static Linux binaries
 - **Integration tests**: `test/integration/` — test against real Ollama if available
 - **TUI tests**: Bubbletea teatest package for component testing
 - **CI**: GitHub Actions — lint + test + build on every push to main
+
+## Release Process
+
+Use `.github/RELEASE_TEMPLATE.md` as the base for every GitHub release.
+
+```bash
+# 1. Update CHANGELOG.md with new version entries
+
+# 2. Commit and tag
+git add -A && git commit -m "release: vX.Y.Z"
+git tag vX.Y.Z
+git push origin main && git push origin vX.Y.Z
+
+# 3. Create release from template
+gh release create vX.Y.Z \
+  --title "vX.Y.Z — Short Title" \
+  --notes-file /tmp/release-notes.md   # fill from RELEASE_TEMPLATE.md
+```
+
+**Template usage:**
+1. Copy `.github/RELEASE_TEMPLATE.md` → `/tmp/release-notes.md`
+2. Replace `$VERSION` with actual version
+3. Fill in Highlights, Changes (Added/Changed/Fixed/Removed)
+4. Keep Hardware Requirements and Known Limitations sections
+5. Remove Migration Notes section if not applicable
+6. Attach ISO and APK files if available: `gh release upload vX.Y.Z dist/think-thumb-x86_64.iso`
